@@ -1,0 +1,980 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Cantonese Cards">
+<title>Fun Cantonese Flashcards – Grade 4</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    min-height: 100vh;
+    min-height: -webkit-fill-available;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, #ffe066 0%, #ff6eb4 45%, #6ec6ff 100%);
+    font-family: 'Comic Sans MS', 'Chalkboard SE', 'Arial Rounded MT Bold', Arial, sans-serif;
+    padding: 20px;
+    padding: max(20px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
+    -webkit-tap-highlight-color: transparent;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  .card {
+    background: #fff;
+    border-radius: 32px;
+    box-shadow: 0 12px 48px rgba(0,0,0,0.18), 0 2px 8px rgba(0,0,0,0.10);
+    max-width: 640px;
+    width: 100%;
+    overflow: hidden;
+    transition: opacity 0.25s, transform 0.25s;
+  }
+  .card.fade { opacity: 0; transform: scale(0.97); }
+  .card-banner {
+    background: linear-gradient(90deg, #e040fb, #ff6d00, #ffe066, #00bcd4);
+    text-align: center;
+    padding: 12px 20px 8px;
+    color: #fff;
+    font-size: 0.95em;
+    letter-spacing: 2px;
+    text-shadow: 1px 1px 2px rgba(0,0,0,0.25);
+    font-weight: bold;
+  }
+  /* ── Progress ── */
+  .progress-wrap { padding: 10px 28px 0; }
+  .progress-bar-bg {
+    background: #f3e5f5;
+    border-radius: 12px;
+    height: 16px;
+    overflow: hidden;
+    position: relative;
+  }
+  .progress-bar-fill {
+    height: 100%;
+    border-radius: 12px;
+    background: linear-gradient(90deg, #43a047, #00bcd4, #e040fb);
+    transition: width 0.5s ease;
+  }
+  .progress-label {
+    text-align: center;
+    font-size: 0.82em;
+    color: #7b1fa2;
+    margin-top: 4px;
+  }
+  .progress-actions {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    margin-top: 4px;
+  }
+  .small-btn {
+    padding: 3px 14px;
+    border: none;
+    border-radius: 12px;
+    font-size: 0.78em;
+    font-family: 'Comic Sans MS', Arial, sans-serif;
+    cursor: pointer;
+    transition: opacity 0.15s;
+  }
+  .small-btn:hover { opacity: 0.8; }
+  .reset-btn { background: #fce4ec; color: #c62828; }
+  .shuffle-btn { background: #e3f2fd; color: #1565c0; }
+  /* ── Counter ── */
+  .card-counter {
+    text-align: center;
+    font-size: 0.85em;
+    color: #ab47bc;
+    padding: 6px 0 0;
+    letter-spacing: 1px;
+  }
+  /* ── Chinese word ── */
+  .card-chinese {
+    text-align: center;
+    padding: 24px 20px 4px;
+    font-size: 5.5em;
+    color: #c62828;
+    font-weight: bold;
+    letter-spacing: 8px;
+    line-height: 1.1;
+    text-shadow: 3px 3px 0 #ffcdd2;
+  }
+  /* ── Jyutping ── */
+  .card-jyutping {
+    text-align: center;
+    padding: 4px 20px 12px;
+    font-size: 1.5em;
+    color: #6a1b9a;
+    font-family: 'Courier New', monospace;
+    font-weight: bold;
+    letter-spacing: 3px;
+  }
+  .card-jyutping .label {
+    display: block;
+    font-size: 0.52em;
+    color: #ab47bc;
+    letter-spacing: 1px;
+    font-family: 'Comic Sans MS', Arial, sans-serif;
+    margin-bottom: 3px;
+  }
+  /* ── Speak buttons ── */
+  .speak-row {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    padding: 4px 16px 12px;
+  }
+  .speak-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 7px 14px;
+    border: 2px solid transparent;
+    border-radius: 20px;
+    font-family: 'Comic Sans MS', Arial, sans-serif;
+    font-size: 0.85em;
+    font-weight: bold;
+    cursor: pointer;
+    transition: transform 0.1s, box-shadow 0.2s;
+  }
+  .speak-btn:hover { box-shadow: 0 2px 8px rgba(0,0,0,0.15); }
+  .speak-btn:active { transform: scale(0.93); }
+  .speak-btn.speaking { border-color: #ff6d00; box-shadow: 0 0 12px rgba(255,109,0,0.4); }
+  .speak-btn.zh { background: #fce4ec; color: #c62828; }
+  .speak-btn.mn { background: #fff3e0; color: #e65100; }
+  .speak-btn.en { background: #e3f2fd; color: #1565c0; }
+  .speak-btn.pt { background: #e8f5e9; color: #2e7d32; }
+  /* ── Divider ── */
+  .divider {
+    height: 4px;
+    background: linear-gradient(90deg, #ffe066, #ff6eb4, #6ec6ff, #ffe066);
+    margin: 0 28px;
+    border-radius: 4px;
+  }
+  /* ── Language sections ── */
+  .lang-section {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 14px 28px 12px;
+    border-bottom: 2px dashed #f3e5f5;
+  }
+  .lang-flag { font-size: 1.8em; flex-shrink: 0; margin-top: 2px; }
+  .lang-body { flex: 1; }
+  .lang-meaning { font-size: 1.25em; font-weight: bold; margin-bottom: 2px; }
+  .lang-meaning.en { color: #1565c0; }
+  .lang-meaning.pt { color: #2e7d32; }
+  .lang-phon { font-size: 0.9em; font-style: italic; margin-bottom: 5px; }
+  .lang-phon.en { color: #0288d1; }
+  .lang-phon.pt { color: #388e3c; }
+  .lang-expl { font-size: 0.9em; line-height: 1.5; padding: 5px 10px; border-radius: 10px; }
+  .lang-expl.en { background: #e3f2fd; color: #1565c0; }
+  .lang-expl.pt { background: #e8f5e9; color: #2e7d32; }
+  .zh-section {
+    padding: 4px 28px 14px;
+    border-bottom: 2px dashed #f3e5f5;
+    text-align: center;
+  }
+  .zh-char-big {
+    font-size: 1.2em;
+    color: #c62828;
+    font-weight: bold;
+    letter-spacing: 1px;
+    line-height: 1.6;
+  }
+  /* ── Done button ── */
+  .done-row { text-align: center; padding: 8px 20px 4px; }
+  .done-btn {
+    padding: 8px 28px;
+    border: 3px solid #bbb;
+    border-radius: 24px;
+    font-family: 'Comic Sans MS', Arial, sans-serif;
+    font-size: 1em;
+    font-weight: bold;
+    cursor: pointer;
+    background: #f5f5f5;
+    color: #888;
+    transition: all 0.15s;
+  }
+  .done-btn.done {
+    background: #c8e6c9;
+    border-color: #43a047;
+    color: #2e7d32;
+  }
+  /* ── Nav buttons ── */
+  .nav-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 14px 24px;
+    background: #f3e5f5;
+    border-radius: 0 0 32px 32px;
+  }
+  .nav-btn {
+    padding: 10px 28px;
+    border: none;
+    border-radius: 24px;
+    font-family: 'Comic Sans MS', Arial, sans-serif;
+    font-size: 1em;
+    font-weight: bold;
+    cursor: pointer;
+    transition: transform 0.1s;
+    background: linear-gradient(90deg, #e040fb, #ff6d00);
+    color: #fff;
+    text-shadow: 1px 1px 2px rgba(0,0,0,0.2);
+    box-shadow: 0 3px 10px rgba(0,0,0,0.12);
+  }
+  .nav-btn:active { transform: scale(0.95); }
+  .nav-btn:disabled { background: #ddd; color: #aaa; box-shadow: none; cursor: default; }
+  .nav-counter { font-size: 0.95em; color: #7b1fa2; font-weight: bold; }
+  /* ── Keyboard hint ── */
+  .key-hint {
+    text-align: center;
+    font-size: 0.72em;
+    color: rgba(255,255,255,0.7);
+    margin-top: 10px;
+    letter-spacing: 1px;
+  }
+  /* ── Mobile – iPhone SE / small phones ── */
+  @media (max-width: 380px) {
+    body { padding: 10px; }
+    .card { border-radius: 22px; }
+    .card-banner { font-size: 0.78em; padding: 10px 12px 6px; letter-spacing: 1px; }
+    .card-chinese { font-size: 2.8em; padding: 14px 10px 2px; letter-spacing: 4px; }
+    .card-jyutping { font-size: 1em; padding: 2px 10px 8px; }
+    .speak-row { gap: 5px; padding: 4px 8px 8px; }
+    .speak-btn { padding: 5px 8px; font-size: 0.72em; gap: 2px; }
+    .lang-section { padding: 8px 14px 6px; gap: 8px; }
+    .lang-flag { font-size: 1.3em; }
+    .lang-meaning { font-size: 1em; }
+    .lang-phon { font-size: 0.78em; }
+    .lang-expl { font-size: 0.78em; padding: 4px 8px; }
+    .zh-section { padding: 4px 14px 8px; }
+    .zh-char-big { font-size: 1em; }
+    .divider { margin: 0 14px; }
+    .progress-wrap { padding: 8px 14px 0; }
+    .nav-row { padding: 10px 14px; }
+    .nav-btn { padding: 8px 16px; font-size: 0.85em; }
+    .done-btn { padding: 6px 20px; font-size: 0.88em; }
+    .nav-row { border-radius: 0 0 22px 22px; }
+  }
+  /* ── Mobile – iPhone / standard phones ── */
+  @media (min-width: 381px) and (max-width: 480px) {
+    body { padding: 12px; }
+    .card-chinese { font-size: 3.5em; padding: 18px 12px 4px; }
+    .card-jyutping { font-size: 1.2em; }
+    .speak-btn { padding: 6px 10px; font-size: 0.78em; }
+    .lang-section { padding: 10px 18px 8px; }
+    .zh-section { padding: 4px 18px 10px; }
+    .nav-btn { padding: 8px 20px; font-size: 0.9em; }
+    .divider { margin: 0 18px; }
+    .progress-wrap { padding: 8px 18px 0; }
+  }
+  /* ── Tablet – iPad mini / iPad ── */
+  @media (min-width: 481px) and (max-width: 820px) {
+    .card { max-width: 580px; }
+    .card-chinese { font-size: 4.5em; }
+    .card-jyutping { font-size: 1.35em; }
+    .speak-btn { padding: 8px 16px; font-size: 0.88em; }
+  }
+  /* ── Tablet – iPad Pro / large tablets ── */
+  @media (min-width: 821px) and (max-width: 1180px) {
+    .card { max-width: 660px; }
+    .card-chinese { font-size: 5.5em; }
+    .speak-btn { padding: 9px 18px; font-size: 0.92em; }
+    .nav-btn { padding: 12px 32px; font-size: 1.05em; }
+  }
+  /* ── Desktop ── */
+  @media (min-width: 1181px) {
+    .card { max-width: 700px; }
+    .card-chinese { font-size: 6em; }
+  }
+  /* ── Touch: bigger tap targets ── */
+  @media (hover: none) and (pointer: coarse) {
+    .speak-btn { min-height: 44px; min-width: 44px; }
+    .nav-btn { min-height: 44px; }
+    .done-btn { min-height: 44px; }
+    .small-btn { min-height: 36px; padding: 6px 16px; }
+    .key-hint { display: none; }
+  }
+  /* ── AI Assistant ── */
+  .ai-toggle {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #e040fb, #ff6d00);
+    color: #fff;
+    font-size: 1.7em;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.25);
+    z-index: 9999;
+    transition: transform 0.15s;
+    -webkit-tap-highlight-color: transparent;
+    border: none;
+  }
+  .ai-toggle:active { transform: scale(0.9); }
+  .ai-panel {
+    position: fixed;
+    bottom: 90px;
+    right: 24px;
+    width: 340px;
+    height: 420px;
+    min-width: 260px;
+    min-height: 280px;
+    background: #fff;
+    border-radius: 20px;
+    box-shadow: 0 8px 40px rgba(0,0,0,0.22);
+    display: none;
+    flex-direction: column;
+    z-index: 9998;
+    overflow: hidden;
+  }
+  .ai-panel.open { display: flex; }
+  .ai-header {
+    background: linear-gradient(90deg, #e040fb, #ff6d00);
+    color: #fff;
+    padding: 10px 14px;
+    font-size: 0.92em;
+    font-weight: bold;
+    cursor: move;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: none;
+  }
+  .ai-header-title { display: flex; align-items: center; gap: 6px; }
+  .ai-close {
+    background: rgba(255,255,255,0.25);
+    border: none;
+    color: #fff;
+    font-size: 1.1em;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .ai-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    -webkit-overflow-scrolling: touch;
+  }
+  .ai-msg {
+    max-width: 88%;
+    padding: 8px 12px;
+    border-radius: 14px;
+    font-size: 0.88em;
+    line-height: 1.5;
+    word-wrap: break-word;
+  }
+  .ai-msg.user {
+    align-self: flex-end;
+    background: #e3f2fd;
+    color: #1565c0;
+    border-bottom-right-radius: 4px;
+  }
+  .ai-msg.bot {
+    align-self: flex-start;
+    background: #f3e5f5;
+    color: #6a1b9a;
+    border-bottom-left-radius: 4px;
+  }
+  .ai-msg.bot.error { background: #fce4ec; color: #c62828; }
+  .ai-msg.bot.loading { opacity: 0.7; font-style: italic; }
+  .ai-input-row {
+    display: flex;
+    gap: 6px;
+    padding: 10px 12px;
+    border-top: 2px solid #f3e5f5;
+    background: #fafafa;
+  }
+  .ai-input {
+    flex: 1;
+    border: 2px solid #e0e0e0;
+    border-radius: 14px;
+    padding: 8px 12px;
+    font-size: 0.88em;
+    font-family: 'Comic Sans MS', Arial, sans-serif;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .ai-input:focus { border-color: #e040fb; }
+  .ai-send {
+    background: linear-gradient(135deg, #e040fb, #ff6d00);
+    color: #fff;
+    border: none;
+    border-radius: 14px;
+    padding: 8px 16px;
+    font-size: 0.88em;
+    font-weight: bold;
+    cursor: pointer;
+    font-family: 'Comic Sans MS', Arial, sans-serif;
+    white-space: nowrap;
+  }
+  .ai-send:disabled { opacity: 0.5; cursor: default; }
+  .ai-resize {
+    position: absolute;
+    bottom: 0;
+    right: 0;
+    width: 18px;
+    height: 18px;
+    cursor: nwse-resize;
+    touch-action: none;
+    opacity: 0.3;
+  }
+  .ai-resize::after {
+    content: '';
+    position: absolute;
+    bottom: 4px;
+    right: 4px;
+    width: 8px;
+    height: 8px;
+    border-right: 2px solid #999;
+    border-bottom: 2px solid #999;
+  }
+  /* AI responsive */
+  @media (max-width: 480px) {
+    .ai-toggle { width: 48px; height: 48px; font-size: 1.4em; bottom: 16px; right: 16px; }
+    .ai-panel { bottom: 72px; right: 8px; left: 8px; width: auto; height: 55vh; min-height: 240px; border-radius: 16px; }
+    .ai-header { padding: 8px 12px; font-size: 0.85em; }
+    .ai-msg { font-size: 0.82em; }
+    .ai-input { font-size: 0.82em; padding: 7px 10px; }
+    .ai-send { padding: 7px 12px; font-size: 0.82em; }
+  }
+  @media (min-width: 481px) and (max-width: 820px) {
+    .ai-panel { width: 320px; height: 400px; }
+  }
+  @media (hover: none) and (pointer: coarse) {
+    .ai-send { min-height: 44px; }
+    .ai-input { min-height: 44px; }
+    .ai-close { min-width: 36px; min-height: 36px; }
+    .ai-resize { width: 28px; height: 28px; }
+  }
+</style>
+</head>
+<body>
+<div class="card" id="card">
+  <div class="card-banner">&#127881; Fun Cantonese Flashcards &middot; Grade 4 &#127881;</div>
+  <div class="progress-wrap">
+    <div class="progress-bar-bg"><div class="progress-bar-fill" id="progress-fill" style="width:0%"></div></div>
+    <div class="progress-label" id="progress-label"></div>
+    <div class="progress-actions">
+      <button class="small-btn shuffle-btn" onclick="shuffleStart()">&#127922; Shuffle</button>
+      <button class="small-btn reset-btn" onclick="resetAll()">&#10006; Reset</button>
+    </div>
+  </div>
+  <div class="card-counter" id="counter"></div>
+  <div class="card-chinese" id="zh-word"></div>
+  <div class="card-jyutping"><span class="label">Cantonese &middot; Jyutping</span><span id="jyut"></span></div>
+  <div class="speak-row">
+    <button class="speak-btn zh" id="btn-zh" onclick="speakCurrent('zh')">&#128266; 廣東話</button>
+    <button class="speak-btn mn" id="btn-mn" onclick="speakCurrent('mn')">&#128266; 普通話</button>
+    <button class="speak-btn en" id="btn-en" onclick="speakCurrent('en')">&#128266; English</button>
+    <button class="speak-btn pt" id="btn-pt" onclick="speakCurrent('pt')">&#128266; Português</button>
+  </div>
+  <div class="divider"></div>
+<!-- PLACEHOLDER_SECTIONS -->
+  <div class="lang-section">
+    <div class="lang-flag">&#127468;&#127463;</div>
+    <div class="lang-body">
+      <div class="lang-meaning en" id="en-mean"></div>
+      <div class="lang-phon en" id="en-phon"></div>
+      <div class="lang-expl en" id="en-expl"></div>
+    </div>
+  </div>
+  <div class="zh-section">
+    <div style="font-size:1.5em;margin-bottom:4px;">&#127464;&#127475;</div>
+    <div class="zh-char-big" id="zh-expl"></div>
+  </div>
+  <div class="lang-section" style="border-bottom:none;">
+    <div class="lang-flag">&#127477;&#127481;</div>
+    <div class="lang-body">
+      <div class="lang-meaning pt" id="pt-mean"></div>
+      <div class="lang-phon pt" id="pt-phon"></div>
+      <div class="lang-expl pt" id="pt-expl"></div>
+    </div>
+  </div>
+  <div class="done-row">
+    <button class="done-btn" id="done-btn" onclick="toggleDone()">&#10003; Mark as Done</button>
+  </div>
+  <div class="nav-row">
+    <button class="nav-btn" id="btn-prev" onclick="navigate(-1)">&#8592; Prev</button>
+    <span class="nav-counter" id="nav-counter"></span>
+    <button class="nav-btn" id="btn-next" onclick="navigate(1)">Next &#8594;</button>
+  </div>
+</div>
+<div class="key-hint">Use &#8592; &#8594; arrow keys to navigate</div>
+
+<!-- AI Assistant -->
+<button class="ai-toggle" id="ai-toggle" onclick="toggleAI()">&#129302;</button>
+<div class="ai-panel" id="ai-panel">
+  <div class="ai-header" id="ai-header">
+    <span class="ai-header-title">&#129302; Ask AI Tutor</span>
+    <button class="ai-close" onclick="toggleAI()">&#10005;</button>
+  </div>
+  <div class="ai-body" id="ai-body">
+    <div class="ai-msg bot">Hi! I can help you learn more about the word on your flashcard. Ask me anything!</div>
+  </div>
+  <div class="ai-input-row">
+    <input class="ai-input" id="ai-input" type="text" placeholder="Ask a question..." autocomplete="off">
+    <button class="ai-send" id="ai-send" onclick="sendAI()">Send</button>
+  </div>
+  <div class="ai-resize" id="ai-resize"></div>
+</div>
+<script>
+var cards = [
+  {zh:"書包",jyut:"syu1 baau1",mnText:"书包。你带去学校装书本和文具的袋子。",enMean:"School Bag",enPhon:'~ "shoo bau"',enExpl:"The bag you carry your books and pencils in when you go to school.",zhExpl:"你帶去學校裝書本和文具的袋子。",ptMean:"Mochila Escolar",ptPhon:'~ "shu bau"',ptExpl:"A bolsa que você carrega com seus livros e lápis quando vai para a escola."},
+  {zh:"學校",jyut:"hok6 haau6",mnText:"学校。小朋友每天去学习的地方。",enMean:"School",enPhon:'~ "hock how"',enExpl:"The place where kids go every day to learn and study.",zhExpl:"小朋友每天去學習的地方。",ptMean:"Escola",ptPhon:'~ "hok hau"',ptExpl:"O lugar onde as crianças vão todos os dias para aprender."},
+  {zh:"老師",jyut:"lou5 si1",mnText:"老师。在学校教导你新知识的人。",enMean:"Teacher",enPhon:'~ "loh see"',enExpl:"The person who teaches you new things at school.",zhExpl:"在學校教導你新知識的人。",ptMean:"Professor(a)",ptPhon:'~ "lô si"',ptExpl:"A pessoa que te ensina coisas novas na escola."},
+  {zh:"同學",jyut:"tung4 hok6",mnText:"同学。和你一起在同一班读书的朋友。",enMean:"Classmate",enPhon:'~ "tung hock"',enExpl:"A friend who studies in the same class as you.",zhExpl:"和你一起在同一班讀書的朋友。",ptMean:"Colega de turma",ptPhon:'~ "tung hok"',ptExpl:"Um amigo que estuda na mesma turma que você."},
+  {zh:"鉛筆",jyut:"jyun4 bat1",mnText:"铅笔。用来写字或画画的工具。",enMean:"Pencil",enPhon:'~ "yuen but"',enExpl:"A tool with a grey tip used for writing or drawing.",zhExpl:"用來寫字或畫畫的灰色筆芯工具。",ptMean:"Lápis",ptPhon:'~ "yün bat"',ptExpl:"Uma ferramenta com ponta cinza usada para escrever ou desenhar."},
+  {zh:"書本",jyut:"syu1 bun2",mnText:"书本。你在学校阅读或学习用的书。",enMean:"Book",enPhon:'~ "shoo bun"',enExpl:"A book you read or study from at school.",zhExpl:"你在學校閱讀或學習用的書。",ptMean:"Livro",ptPhon:'~ "shu bun"',ptExpl:"Um livro que você lê ou estuda na escola."},
+  {zh:"朋友",jyut:"pang4 jau5",mnText:"朋友。你喜欢一起玩耍和说话的人。",enMean:"Friend",enPhon:'~ "pung yow"',enExpl:"Someone you like to play and talk with.",zhExpl:"你喜歡一起玩耍和說話的人。",ptMean:"Amigo(a)",ptPhon:'~ "pang yau"',ptExpl:"Alguém com quem você gosta de brincar e conversar."},
+  {zh:"家庭",jyut:"gaa1 ting4",mnText:"家庭。和你一起住在家里的一群人。",enMean:"Family",enPhon:'~ "gah ting"',enExpl:"The group of people you live with at home.",zhExpl:"和你一起住在家裡的一群人。",ptMean:"Família",ptPhon:'~ "ga ting"',ptExpl:"O grupo de pessoas com quem você mora em casa."},
+  {zh:"媽媽",jyut:"maa1 maa1",mnText:"妈妈。你的母亲，家中照顾你的女性。",enMean:"Mum / Mom",enPhon:'~ "mah mah"',enExpl:"Your mother, the woman in your family who cares for you.",zhExpl:"你的母親，家中照顧你的女性。",ptMean:"Mamãe",ptPhon:'~ "ma ma"',ptExpl:"Sua mãe, a mulher da família que cuida de você."},
+  {zh:"爸爸",jyut:"baa4 baa1",mnText:"爸爸。你的父亲，家中照顾你的男性。",enMean:"Dad / Father",enPhon:'~ "bah bah"',enExpl:"Your father, the man in your family who cares for you.",zhExpl:"你的父親，家中照顧你的男性。",ptMean:"Papai",ptPhon:'~ "ba ba"',ptExpl:"Seu pai, o homem da família que cuida de você."},
+
+  {zh:"食飯",jyut:"sik6 faan6",mnText:"吃饭。坐下来吃饭，通常是吃白米饭。",enMean:"Eat / Have a meal",enPhon:'~ "sick faan"',enExpl:"To sit down and eat a meal, often with rice.",zhExpl:"坐下來吃飯，通常是吃白飯。",ptMean:"Comer / Fazer refeição",ptPhon:'~ "sik fan"',ptExpl:"Sentar e fazer uma refeição, geralmente com arroz."},
+  {zh:"水",jyut:"seoi2",mnText:"水。我们每天喝的透明液体，保持健康。",enMean:"Water",enPhon:'~ "soy" (soft)',enExpl:"The clear liquid we drink every day to stay healthy.",zhExpl:"我們每天喝的透明液體，保持健康。",ptMean:"Água",ptPhon:'~ "söi"',ptExpl:"O líquido transparente que bebemos todos os dias para ficar saudável."},
+  {zh:"蘋果",jyut:"ping4 gwo2",mnText:"苹果。一种圆形的甜水果，通常是红色或绿色的。",enMean:"Apple",enPhon:'~ "ping gwoh"',enExpl:"A round sweet fruit that is often red or green.",zhExpl:"一種圓形的甜水果，通常是紅色或綠色的。",ptMean:"Maçã",ptPhon:'~ "ping gwo"',ptExpl:"Uma fruta redonda e doce, geralmente vermelha ou verde."},
+  {zh:"貓",jyut:"maau1",mnText:"猫。一种会说喵的小动物。",enMean:"Cat",enPhon:'~ "mow" (rhymes with cow)',enExpl:"A small furry animal that says meow.",zhExpl:"一種會說「喵」的小毛茸茸動物。",ptMean:"Gato",ptPhon:'~ "mau"',ptExpl:"Um pequeno animal peludo que faz miau."},
+  {zh:"狗",jyut:"gau2",mnText:"狗。一种友善的动物，会叫，喜欢玩耍。",enMean:"Dog",enPhon:'~ "gow"',enExpl:"A friendly animal that barks and loves to play.",zhExpl:"一種友善的動物，會吠叫，喜歡玩耍。",ptMean:"Cachorro",ptPhon:'~ "gau"',ptExpl:"Um animal amigável que late e adora brincar."},
+  {zh:"顏色",jyut:"ngaan4 sik1",mnText:"颜色。我们看到的不同颜色，如红、蓝、黄。",enMean:"Colour",enPhon:'~ "ngaan sick"',enExpl:"The different colours we see, like red, blue, and yellow.",zhExpl:"我們看到的不同顏色，如紅、藍、黃。",ptMean:"Cor",ptPhon:'~ "ngaan sik"',ptExpl:"As diferentes cores que vemos, como vermelho, azul e amarelo."},
+  {zh:"天氣",jyut:"tin1 hei3",mnText:"天气。室外天空的状况——晴天、下雨或多云。",enMean:"Weather",enPhon:'~ "tin hay"',enExpl:"What the sky is like outside — sunny, rainy, or cloudy.",zhExpl:"室外天空的狀況——晴天、下雨或多雲。",ptMean:"Tempo / Clima",ptPhon:'~ "tin hei"',ptExpl:"Como está o céu lá fora — ensolarado, chuvoso ou nublado."},
+  {zh:"太陽",jyut:"taai3 joeng4",mnText:"太阳。给我们光和温暖的大星星。",enMean:"Sun",enPhon:'~ "tie yung"',enExpl:"The big bright star that gives us light and warmth.",zhExpl:"給我們光和溫暖的大明星。",ptMean:"Sol",ptPhon:'~ "tai yeung"',ptExpl:"A grande estrela brilhante que nos dá luz e calor."},
+  {zh:"月亮",jyut:"jyut6 loeng4",mnText:"月亮。我们晚上在天空看到的圆形发光体。",enMean:"Moon",enPhon:'~ "yuet leung"',enExpl:"The round glowing object we see in the sky at night.",zhExpl:"我們晚上在天空看到的圓形發光體。",ptMean:"Lua",ptPhon:'~ "yüt lœng"',ptExpl:"O objeto redondo e brilhante que vemos no céu à noite."},
+  {zh:"數學",jyut:"sou3 hok6",mnText:"数学。学习数字和计算的学校科目。",enMean:"Mathematics",enPhon:'~ "so hock"',enExpl:"The school subject where you learn numbers and sums.",zhExpl:"學習數字和計算的學校科目。",ptMean:"Matemática",ptPhon:'~ "sou hok"',ptExpl:"A matéria escolar onde você aprende números e cálculos."},
+  {zh:"英文",jyut:"jing1 man4",mnText:"英文。英语，学校的其中一个科目。",enMean:"English language",enPhon:'~ "ying mun"',enExpl:"The English language, one of the subjects at school.",zhExpl:"英語，學校的其中一個科目。",ptMean:"Inglês",ptPhon:'~ "ying man"',ptExpl:"A língua inglesa, uma das matérias na escola."},
+  {zh:"圖書館",jyut:"tou4 syu1 gun2",mnText:"图书馆。一个充满书本的安静地方，可以阅读和借书。",enMean:"Library",enPhon:'~ "toh shoo gun"',enExpl:"A quiet place full of books where you can read and borrow.",zhExpl:"一個充滿書本的安靜地方，可以閱讀和借書。",ptMean:"Biblioteca",ptPhon:'~ "tou shu gun"',ptExpl:"Um lugar tranquilo cheio de livros onde você pode ler e pegar emprestado."},
+  {zh:"操場",jyut:"cou1 coeng4",mnText:"操场。学校的户外地方，小朋友在那里玩耍和跑步。",enMean:"Playground",enPhon:'~ "cho cheung"',enExpl:"The outdoor area at school where kids play and run.",zhExpl:"學校的戶外地方，小朋友在那裡玩耍和跑步。",ptMean:"Pátio / Parque",ptPhon:'~ "cho cheung"',ptExpl:"A área ao ar livre na escola onde as crianças brincam e correm."},
+  {zh:"午飯",jyut:"ng5 faan6",mnText:"午饭。你在中午吃的那顿饭。",enMean:"Lunch",enPhon:'~ "ng faan"',enExpl:"The meal you eat in the middle of the day.",zhExpl:"你在中午吃的那頓飯。",ptMean:"Almoço",ptPhon:'~ "ng fan"',ptExpl:"A refeição que você come no meio do dia."},
+  {zh:"功課",jyut:"gung1 fo3",mnText:"功课。放学后在家里做的学校作业。",enMean:"Homework",enPhon:'~ "gung foh"',enExpl:"Schoolwork that you do at home after school.",zhExpl:"放學後在家裡做的學校功課。",ptMean:"Lição de casa",ptPhon:'~ "gung fo"',ptExpl:"Trabalho escolar que você faz em casa depois da escola."},
+  {zh:"音樂",jyut:"jam1 ngok6",mnText:"音乐。学校的科目，你在那里唱歌和演奏乐器。",enMean:"Music",enPhon:'~ "yum ngok"',enExpl:"The school subject where you sing and play instruments.",zhExpl:"學校的科目，你在那裡唱歌和演奏樂器。",ptMean:"Música",ptPhon:'~ "yam ngok"',ptExpl:"A matéria escolar onde você canta e toca instrumentos."},
+  {zh:"體育",jyut:"tai2 juk6",mnText:"体育。你做运动、跑步和玩体育的课堂。",enMean:"Physical Education",enPhon:'~ "tie yuk"',enExpl:"The class where you exercise, run, and play sports.",zhExpl:"你做運動、跑步和玩體育的課堂。",ptMean:"Educação Física",ptPhon:'~ "tai yuk"',ptExpl:"A aula onde você se exercita, corre e pratica esportes."},
+  {zh:"快樂",jyut:"faai3 lok6",mnText:"快乐。当某件事让你微笑和感觉良好时的感受。",enMean:"Happy / Happiness",enPhon:'~ "fai lok"',enExpl:"The feeling you get when something makes you smile.",zhExpl:"當某件事讓你微笑和感覺良好時的感受。",ptMean:"Feliz / Felicidade",ptPhon:'~ "fai lok"',ptExpl:"O sentimento que você tem quando algo te faz sorrir."},
+  {zh:"顏色筆",jyut:"ngaan4 sik1 bat1",mnText:"彩色铅笔。用于绘画和美术课的彩色铅笔。",enMean:"Coloured pencil",enPhon:'~ "ngaan sick but"',enExpl:"Colourful pencils used for drawing and art class.",zhExpl:"用於繪畫和美術課的彩色鉛筆。",ptMean:"Lápis de cor",ptPhon:'~ "ngaan sik bat"',ptExpl:"Lápis coloridos usados para desenhar e na aula de arte."},
+  {zh:"廁所",jyut:"ci3 so2",mnText:"厕所。有马桶的房间，当你需要上厕所时使用。",enMean:"Toilet / Bathroom",enPhon:'~ "chi soh"',enExpl:"The room with a toilet that you use when you need to go.",zhExpl:"有馬桶的房間，當你需要上廁所時使用。",ptMean:"Banheiro",ptPhon:'~ "tsi so"',ptExpl:"O quarto com vaso sanitário que você usa quando precisa ir ao banheiro."},
+  {zh:"早晨",jyut:"zou2 san4",mnText:"早上好。早上见到人时说的问候语。",enMean:"Good morning",enPhon:'~ "joh sun"',enExpl:"What you say to greet someone in the morning.",zhExpl:"早上見到人時說的問候語。",ptMean:"Bom dia",ptPhon:'~ "jou san"',ptExpl:"O que você diz para cumprimentar alguém de manhã."},
+  {zh:"晚安",jyut:"maan5 on1",mnText:"晚安。睡觉前对别人说的话。",enMean:"Good night",enPhon:'~ "maan on"',enExpl:"What you say to someone before going to sleep.",zhExpl:"睡覺前對別人說的話。",ptMean:"Boa noite",ptPhon:'~ "man on"',ptExpl:"O que você diz para alguém antes de dormir."},
+  {zh:"謝謝",jyut:"ze6 ze6",mnText:"谢谢。当别人为你做好事时说的话。",enMean:"Thank you",enPhon:'~ "jeh jeh"',enExpl:"Words you say when someone does something nice for you.",zhExpl:"當別人為你做好事時說的話。",ptMean:"Obrigado(a)",ptPhon:'~ "jeh jeh"',ptExpl:"Palavras que você diz quando alguém faz algo gentil por você."},
+  {zh:"對唔住",jyut:"deoi3 m4 zyu6",mnText:"对不起。当你犯错或碰到别人时说的话。",enMean:"Sorry / Excuse me",enPhon:'~ "doy m jyu"',enExpl:"What you say when you make a mistake or bump into someone.",zhExpl:"當你犯錯或碰到別人時說的話。",ptMean:"Desculpe",ptPhon:'~ "döi m jyu"',ptExpl:"O que você diz quando comete um erro ou esbarra em alguém."},
+  {zh:"係",jyut:"hai6",mnText:"是。用来表示肯定或确认某事是真的词语。",enMean:"Yes / Is / Am / Are",enPhon:'~ "hai"',enExpl:"A word used to say yes or to confirm something is true.",zhExpl:"用來表示「是」或確認某事是真的詞語。",ptMean:"Sim / É",ptPhon:'~ "hai"',ptExpl:"Uma palavra usada para dizer sim ou confirmar que algo é verdade."},
+  {zh:"唔係",jyut:"m4 hai6",mnText:"不是。用来表示否定某事的词语。",enMean:"No / Is not",enPhon:'~ "m hai"',enExpl:"A word used to say no or that something is not true.",zhExpl:"用來表示「不是」或否定某事的詞語。",ptMean:"Não / Não é",ptPhon:'~ "m hai"',ptExpl:"Uma palavra usada para dizer não ou negar algo."},
+  {zh:"好",jyut:"hou2",mnText:"好。表示好的词，也可以加强其他词的意思。",enMean:"Good / Very",enPhon:'~ "hoh"',enExpl:"A word meaning good, or used to make another word stronger.",zhExpl:"表示「好」的詞，也可以加強其他詞的意思。",ptMean:"Bom / Muito",ptPhon:'~ "hoh"',ptExpl:"Uma palavra que significa bom, ou usada para intensificar outra palavra."},
+  {zh:"大",jyut:"daai6",mnText:"大。形容某物体积很大。",enMean:"Big / Large",enPhon:'~ "dai"',enExpl:"Describes something that is large in size.",zhExpl:"形容某物體積很大。",ptMean:"Grande",ptPhon:'~ "daai"',ptExpl:"Descreve algo que é grande em tamanho."},
+  {zh:"細",jyut:"sai3",mnText:"小。形容某物体积很小。",enMean:"Small / Little",enPhon:'~ "sai"',enExpl:"Describes something that is small in size.",zhExpl:"形容某物體積很小。",ptMean:"Pequeno",ptPhon:'~ "sai"',ptExpl:"Descreve algo que é pequeno em tamanho."},
+  {zh:"食物",jyut:"sik6 mat6",mnText:"食物。我们吃的东西，给身体提供能量。",enMean:"Food",enPhon:'~ "sick mut"',enExpl:"Things we eat to give our body energy.",zhExpl:"我們吃的東西，給身體提供能量。",ptMean:"Comida / Alimento",ptPhon:'~ "sik mat"',ptExpl:"Coisas que comemos para dar energia ao nosso corpo."},
+  {zh:"飲料",jyut:"jam2 liu2",mnText:"饮料。我们喝的液体，如水、果汁或牛奶。",enMean:"Drink / Beverage",enPhon:'~ "yum liu"',enExpl:"Liquids we drink, like water, juice, or milk.",zhExpl:"我們喝的液體，如水、果汁或牛奶。",ptMean:"Bebida",ptPhon:'~ "yam liu"',ptExpl:"Líquidos que bebemos, como água, suco ou leite."},
+  {zh:"牛奶",jyut:"ngau4 naai5",mnText:"牛奶。来自牛的白色饮料，对骨骼有益。",enMean:"Milk",enPhon:'~ "ngau naai"',enExpl:"The white drink that comes from cows, good for your bones.",zhExpl:"來自牛的白色飲料，對骨骼有益。",ptMean:"Leite",ptPhon:'~ "ngau naai"',ptExpl:"A bebida branca que vem das vacas, boa para os ossos."},
+  {zh:"麵包",jyut:"min6 baau1",mnText:"面包。一种松软的烘焙食品，常在早餐时吃。",enMean:"Bread",enPhon:'~ "min bau"',enExpl:"A soft baked food often eaten at breakfast.",zhExpl:"一種鬆軟的烘焙食品，常在早餐時吃。",ptMean:"Pão",ptPhon:'~ "min bau"',ptExpl:"Um alimento macio assado, frequentemente comido no café da manhã."},
+  {zh:"椅子",jyut:"ji2 zi2",mnText:"椅子。一件你坐在上面的家具。",enMean:"Chair",enPhon:'~ "yee jee"',enExpl:"A piece of furniture you sit on.",zhExpl:"一件你坐在上面的家具。",ptMean:"Cadeira",ptPhon:'~ "yi ji"',ptExpl:"Um móvel no qual você se senta."},
+  {zh:"桌子",jyut:"zoek3 zi2",mnText:"桌子。有脚的平面，用来吃饭或学习。",enMean:"Table / Desk",enPhon:'~ "jeuk jee"',enExpl:"A flat surface on legs used for eating or studying.",zhExpl:"有腳的平面，用來吃飯或學習。",ptMean:"Mesa",ptPhon:'~ "jeuk ji"',ptExpl:"Uma superfície plana com pernas usada para comer ou estudar."},
+  {zh:"窗",jyut:"coeng1",mnText:"窗户。墙上有玻璃的开口，让光线和空气进入。",enMean:"Window",enPhon:'~ "cheung"',enExpl:"An opening in a wall with glass that lets in light and air.",zhExpl:"牆上有玻璃的開口，讓光線和空氣進入。",ptMean:"Janela",ptPhon:'~ "cheung"',ptExpl:"Uma abertura na parede com vidro que deixa entrar luz e ar."},
+  {zh:"門",jyut:"mun4",mnText:"门。房间或建筑物中你打开进出的部分。",enMean:"Door",enPhon:'~ "mun"',enExpl:"The part of a room or building you open to go in or out.",zhExpl:"房間或建築物中你打開進出的部分。",ptMean:"Porta",ptPhon:'~ "mun"',ptExpl:"A parte de um quarto ou edifício que você abre para entrar ou sair."},
+  {zh:"手",jyut:"sau2",mnText:"手。你手臂末端的身体部位，用来拿东西。",enMean:"Hand",enPhon:'~ "sau"',enExpl:"The part of your body at the end of your arm, used to hold things.",zhExpl:"你手臂末端的身體部位，用來拿東西。",ptMean:"Mão",ptPhon:'~ "sau"',ptExpl:"A parte do seu corpo no final do braço, usada para segurar coisas."},
+  {zh:"眼睛",jyut:"ngaan5 zing1",mnText:"眼睛。你脸上用来看世界的两个部位。",enMean:"Eyes",enPhon:'~ "ngaan jing"',enExpl:"The two parts of your face you use to see the world.",zhExpl:"你臉上用來看世界的兩個部位。",ptMean:"Olhos",ptPhon:'~ "ngaan jing"',ptExpl:"As duas partes do seu rosto que você usa para ver o mundo."},
+  {zh:"數字",jyut:"sou3 zi6",mnText:"数字。像一、二、三这样用来计数和计算的符号。",enMean:"Number",enPhon:'~ "so ji"',enExpl:"Symbols like 1, 2, 3 that we use to count and calculate.",zhExpl:"像1、2、3這樣用來計數和計算的符號。",ptMean:"Número",ptPhon:'~ "sou ji"',ptExpl:"Símbolos como 1, 2, 3 que usamos para contar e calcular."}
+];
+
+var current = 0;
+var done = {};
+
+function loadDone() {
+  try { done = JSON.parse(localStorage.getItem('fc_done') || '{}'); } catch(e) { done = {}; }
+}
+
+function saveDone() {
+  try { localStorage.setItem('fc_done', JSON.stringify(done)); } catch(e) {}
+}
+
+function toggleDone() {
+  if (done[current]) { delete done[current]; } else { done[current] = true; }
+  saveDone();
+  updateDoneBtn();
+  updateProgress();
+}
+
+function resetAll() {
+  if (!confirm('Reset all progress?')) return;
+  done = {};
+  saveDone();
+  updateDoneBtn();
+  updateProgress();
+}
+
+function updateDoneBtn() {
+  var btn = document.getElementById('done-btn');
+  if (done[current]) {
+    btn.textContent = '\u2713 Done!';
+    btn.className = 'done-btn done';
+  } else {
+    btn.textContent = '\u2713 Mark as Done';
+    btn.className = 'done-btn';
+  }
+}
+
+function updateProgress() {
+  var count = Object.keys(done).length;
+  var pct = Math.round(count / cards.length * 100);
+  document.getElementById('progress-fill').style.width = pct + '%';
+  var stars = '';
+  if (pct >= 100) stars = ' \uD83C\uDF1F Perfect!';
+  else if (pct >= 75) stars = ' \u2B50 Almost there!';
+  else if (pct >= 50) stars = ' \uD83D\uDCAA Halfway!';
+  else if (pct >= 25) stars = ' \uD83D\uDC4D Nice start!';
+  document.getElementById('progress-label').textContent = count + ' / ' + cards.length + ' completed (' + pct + '%)' + stars;
+}
+
+function animateCard(cb) {
+  var el = document.getElementById('card');
+  el.classList.add('fade');
+  setTimeout(function() {
+    cb();
+    el.classList.remove('fade');
+  }, 200);
+}
+
+function render() {
+  var c = cards[current];
+  document.getElementById('counter').textContent = 'Card ' + (current+1) + ' of ' + cards.length;
+  document.getElementById('nav-counter').textContent = (current+1) + ' / ' + cards.length;
+  document.getElementById('zh-word').textContent = c.zh;
+  document.getElementById('jyut').textContent = c.jyut;
+  document.getElementById('en-mean').textContent = c.enMean;
+  document.getElementById('en-phon').innerHTML = '\uD83C\uDFA4 Say it like: <strong>' + c.enPhon + '</strong>';
+  document.getElementById('en-expl').textContent = c.enExpl;
+  document.getElementById('zh-expl').textContent = c.zhExpl;
+  document.getElementById('pt-mean').textContent = c.ptMean;
+  document.getElementById('pt-phon').innerHTML = '\uD83C\uDFA4 Diga assim: <strong>' + c.ptPhon + '</strong>';
+  document.getElementById('pt-expl').textContent = c.ptExpl;
+  document.getElementById('btn-prev').disabled = current === 0;
+  document.getElementById('btn-next').disabled = current === cards.length - 1;
+  if (window.speechSynthesis) window.speechSynthesis.cancel();
+  clearSpeaking();
+  updateDoneBtn();
+  updateProgress();
+}
+
+function navigate(dir) {
+  var next = Math.max(0, Math.min(cards.length - 1, current + dir));
+  if (next === current) return;
+  animateCard(function() {
+    current = next;
+    render();
+  });
+}
+
+function shuffleStart() {
+  animateCard(function() {
+    current = Math.floor(Math.random() * cards.length);
+    render();
+  });
+}
+
+function clearSpeaking() {
+  var btns = document.querySelectorAll('.speak-btn');
+  for (var i = 0; i < btns.length; i++) btns[i].classList.remove('speaking');
+}
+
+function speakCurrent(lang) {
+  var c = cards[current];
+  var text, locale;
+  if (lang === 'zh') { text = c.zh + '\u3002' + c.zhExpl; locale = 'zh-HK'; }
+  else if (lang === 'mn') { text = c.mnText; locale = 'zh-CN'; }
+  else if (lang === 'en') { text = c.enMean + '. ' + c.enExpl; locale = 'en-US'; }
+  else { text = c.ptMean + '. ' + c.ptExpl; locale = 'pt-PT'; }
+
+  if (!window.speechSynthesis) return;
+  window.speechSynthesis.cancel();
+  clearSpeaking();
+
+  var btnId = lang === 'zh' ? 'btn-zh' : lang === 'mn' ? 'btn-mn' : lang === 'en' ? 'btn-en' : 'btn-pt';
+  document.getElementById(btnId).classList.add('speaking');
+
+  function doSpeak() {
+    var voices = window.speechSynthesis.getVoices();
+    var u = new SpeechSynthesisUtterance(text);
+    u.lang = locale;
+    u.rate = 0.85;
+    var match;
+    if (locale === 'pt-PT') {
+      match = voices.find(function(v){ return v.lang === 'pt-PT' && v.name.match(/female|joana|catarina|in\u00eas|lucia|luciana/i); })
+            || voices.find(function(v){ return v.lang === 'pt-PT'; })
+            || voices.find(function(v){ return v.lang.startsWith('pt') && v.name.match(/female|joana|catarina|in\u00eas|lucia|luciana/i); })
+            || voices.find(function(v){ return v.lang.startsWith('pt'); });
+    } else if (locale === 'zh-CN') {
+      match = voices.find(function(v){ return v.name.match(/tingting|ting-ting/i); })
+            || voices.find(function(v){ return v.name.match(/meijia|mei-jia/i); })
+            || voices.find(function(v){ return v.name.match(/lili|li-li/i); })
+            || voices.find(function(v){ return v.lang === 'zh-CN'; })
+            || voices.find(function(v){ return v.lang === 'zh_CN'; })
+            || voices.find(function(v){ return v.lang.startsWith('zh') && !v.name.match(/sinji|cantonese|hong kong/i); });
+    } else if (locale === 'zh-HK') {
+      match = voices.find(function(v){ return v.lang === 'zh-HK'; })
+            || voices.find(function(v){ return v.lang === 'zh_HK'; })
+            || voices.find(function(v){ return v.name.match(/sinji|cantonese|hong kong/i); });
+    } else {
+      match = voices.find(function(v){ return v.lang === locale; })
+            || voices.find(function(v){ return v.lang.startsWith(locale.split('-')[0]); });
+    }
+    if (match) u.voice = match;
+    u.onend = clearSpeaking;
+    u.onerror = clearSpeaking;
+    window.speechSynthesis.speak(u);
+  }
+
+  var voices = window.speechSynthesis.getVoices();
+  if (voices.length > 0) { doSpeak(); }
+  else {
+    window.speechSynthesis.onvoiceschanged = function() {
+      window.speechSynthesis.onvoiceschanged = null;
+      doSpeak();
+    };
+  }
+}
+
+// Keyboard navigation
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'ArrowLeft') navigate(-1);
+  else if (e.key === 'ArrowRight') navigate(1);
+  else if (e.key === ' ' || e.key === 'Spacebar') { e.preventDefault(); toggleDone(); }
+});
+
+// Touch swipe navigation (iPhone / iPad)
+(function() {
+  var startX = 0, startY = 0, startTime = 0;
+  var cardEl = document.getElementById('card');
+  cardEl.addEventListener('touchstart', function(e) {
+    startX = e.touches[0].clientX;
+    startY = e.touches[0].clientY;
+    startTime = Date.now();
+  }, {passive: true});
+  cardEl.addEventListener('touchend', function(e) {
+    var dx = e.changedTouches[0].clientX - startX;
+    var dy = e.changedTouches[0].clientY - startY;
+    var dt = Date.now() - startTime;
+    if (dt > 500) return; // too slow
+    if (Math.abs(dx) < 50) return; // too short
+    if (Math.abs(dy) > Math.abs(dx)) return; // vertical scroll
+    if (dx < 0) navigate(1);  // swipe left = next
+    else navigate(-1);         // swipe right = prev
+  }, {passive: true});
+})();
+
+// Init
+loadDone();
+current = Math.floor(Math.random() * cards.length);
+render();
+
+// ── AI Assistant ──
+var AI_API_KEY = 'YOUR_API_KEY_HERE';
+var AI_MODEL = 'google/gemini-2.5-flash';
+var aiHistory = [];
+var aiSending = false;
+
+function toggleAI() {
+  var panel = document.getElementById('ai-panel');
+  panel.classList.toggle('open');
+  if (panel.classList.contains('open')) {
+    document.getElementById('ai-input').focus();
+  }
+}
+
+function getCardContext() {
+  var c = cards[current];
+  return 'The student is currently studying this word:\n' +
+    '- Chinese (Traditional): ' + c.zh + '\n' +
+    '- Cantonese (Jyutping): ' + c.jyut + '\n' +
+    '- English: ' + c.enMean + ' \u2014 ' + c.enExpl + '\n' +
+    '- Portuguese: ' + c.ptMean + ' \u2014 ' + c.ptExpl + '\n' +
+    '- Chinese explanation: ' + c.zhExpl + '\n' +
+    '- Mandarin text: ' + c.mnText;
+}
+
+var AI_SYSTEM = 'You are a friendly AI tutor helping Grade 4 kids (age 9-10) learn Chinese with Cantonese pronunciation.\n' +
+  'Respond in simple English. Keep answers short (2-3 sentences max).\n' +
+  'Be encouraging, fun, and use examples kids can relate to.\n' +
+  'If they ask about pronunciation, refer to the Jyutping romanization.\n' +
+  'You may include Chinese characters in your response.\n' +
+  'If they ask in Portuguese, you may reply in Portuguese.\n' +
+  'Never use complex vocabulary or long paragraphs.';
+
+function addAIMsg(text, cls) {
+  var body = document.getElementById('ai-body');
+  var div = document.createElement('div');
+  div.className = 'ai-msg ' + cls;
+  div.textContent = text;
+  body.appendChild(div);
+  body.scrollTop = body.scrollHeight;
+  return div;
+}
+
+function sendAI() {
+  if (aiSending) return;
+  var input = document.getElementById('ai-input');
+  var text = input.value.trim();
+  if (!text) return;
+  input.value = '';
+  addAIMsg(text, 'user');
+  aiHistory.push({role: 'user', content: text});
+
+  if (AI_API_KEY === 'YOUR_API_KEY_HERE') {
+    addAIMsg('API key not set yet. Please add your OpenRouter API key to use the AI tutor.', 'bot error');
+    return;
+  }
+
+  aiSending = true;
+  document.getElementById('ai-send').disabled = true;
+  var loadingDiv = addAIMsg('Thinking...', 'bot loading');
+
+  var sysPrompt = AI_SYSTEM + '\n\n' + getCardContext();
+
+  fetch('https://openrouter.ai/api/v1/chat/completions', {
+    method: 'POST',
+    headers: {
+      'Authorization': 'Bearer ' + AI_API_KEY,
+      'Content-Type': 'application/json',
+      'HTTP-Referer': window.location.href
+    },
+    body: JSON.stringify({
+      model: AI_MODEL,
+      messages: [{role:'system', content: sysPrompt}].concat(aiHistory),
+      max_tokens: 200
+    })
+  })
+  .then(function(r) { return r.json(); })
+  .then(function(data) {
+    loadingDiv.remove();
+    var reply = (data.choices && data.choices[0] && data.choices[0].message)
+      ? data.choices[0].message.content
+      : (data.error && data.error.message) || 'Sorry, something went wrong.';
+    addAIMsg(reply, 'bot');
+    aiHistory.push({role: 'assistant', content: reply});
+    if (aiHistory.length > 16) aiHistory = aiHistory.slice(-12);
+  })
+  .catch(function(err) {
+    loadingDiv.remove();
+    addAIMsg('Connection error. Please try again.', 'bot error');
+  })
+  .finally(function() {
+    aiSending = false;
+    document.getElementById('ai-send').disabled = false;
+  });
+}
+
+// Enter key to send
+document.getElementById('ai-input').addEventListener('keydown', function(e) {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendAI(); }
+});
+
+// ── Drag logic ──
+(function() {
+  var panel = document.getElementById('ai-panel');
+  var header = document.getElementById('ai-header');
+  var dragging = false, dx = 0, dy = 0;
+
+  function onStart(cx, cy) {
+    dragging = true;
+    var r = panel.getBoundingClientRect();
+    dx = cx - r.left;
+    dy = cy - r.top;
+    panel.style.transition = 'none';
+  }
+  function onMove(cx, cy) {
+    if (!dragging) return;
+    var x = Math.max(0, Math.min(window.innerWidth - 60, cx - dx));
+    var y = Math.max(0, Math.min(window.innerHeight - 60, cy - dy));
+    panel.style.left = x + 'px';
+    panel.style.top = y + 'px';
+    panel.style.right = 'auto';
+    panel.style.bottom = 'auto';
+  }
+  function onEnd() { dragging = false; panel.style.transition = ''; }
+
+  header.addEventListener('mousedown', function(e) {
+    if (e.target.closest('.ai-close')) return;
+    e.preventDefault();
+    onStart(e.clientX, e.clientY);
+  });
+  document.addEventListener('mousemove', function(e) { onMove(e.clientX, e.clientY); });
+  document.addEventListener('mouseup', onEnd);
+
+  header.addEventListener('touchstart', function(e) {
+    if (e.target.closest('.ai-close')) return;
+    var t = e.touches[0];
+    onStart(t.clientX, t.clientY);
+  }, {passive: true});
+  document.addEventListener('touchmove', function(e) {
+    if (!dragging) return;
+    var t = e.touches[0];
+    onMove(t.clientX, t.clientY);
+  }, {passive: false});
+  document.addEventListener('touchend', onEnd);
+})();
+
+// ── Resize logic ──
+(function() {
+  var panel = document.getElementById('ai-panel');
+  var handle = document.getElementById('ai-resize');
+  var resizing = false, startW, startH, startX, startY;
+
+  function onStart(cx, cy) {
+    resizing = true;
+    var r = panel.getBoundingClientRect();
+    startW = r.width;
+    startH = r.height;
+    startX = cx;
+    startY = cy;
+    panel.style.transition = 'none';
+  }
+  function onMove(cx, cy) {
+    if (!resizing) return;
+    var w = Math.max(260, startW + (cx - startX));
+    var h = Math.max(280, startH + (cy - startY));
+    panel.style.width = w + 'px';
+    panel.style.height = h + 'px';
+  }
+  function onEnd() { resizing = false; panel.style.transition = ''; }
+
+  handle.addEventListener('mousedown', function(e) {
+    e.preventDefault();
+    e.stopPropagation();
+    onStart(e.clientX, e.clientY);
+  });
+  document.addEventListener('mousemove', function(e) { onMove(e.clientX, e.clientY); });
+  document.addEventListener('mouseup', onEnd);
+
+  handle.addEventListener('touchstart', function(e) {
+    e.stopPropagation();
+    var t = e.touches[0];
+    onStart(t.clientX, t.clientY);
+  }, {passive: true});
+  document.addEventListener('touchmove', function(e) {
+    if (!resizing) return;
+    e.preventDefault();
+    var t = e.touches[0];
+    onMove(t.clientX, t.clientY);
+  }, {passive: false});
+  document.addEventListener('touchend', onEnd);
+})();
+</script>
+</body>
+</html>
